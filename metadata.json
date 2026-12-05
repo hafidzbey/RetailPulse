@@ -1,0 +1,4 @@
+{
+  "name": "RetailPulse",
+  "description": "Live Retail Analytics & Monitoring dashboard with WebRTC video preview, WebSocket YOLO object detection overlays, and PostgreSQL telemetry."
+}
