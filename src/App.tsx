@@ -13,6 +13,7 @@ import { StorePerformanceCard } from './components/StorePerformanceCard.tsx';
 import { TodayAtGlanceCard } from './components/TodayAtGlanceCard.tsx';
 import { useRetailSocket } from './hooks/useRetailSocket.ts';
 import { domainConfig } from './config/domainConfig';
+import { getDemoDashboard } from './demo/demoDashboard.ts';
 import type {
   AttentionAlertRecord,
   AuthUser,
@@ -23,6 +24,7 @@ export default function App() {
   const [activeNav, setActiveNav] = useState<NavSection>('Overview');
   const [activeStoreId, setActiveStoreId] = useState<number>(3);
   const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
 
   // Auth state held strictly in React memory (never localStorage/sessionStorage)
   const [authToken, setAuthToken] = useState<string | null>(null);
@@ -40,10 +42,17 @@ export default function App() {
       const res = await fetch(`/api/dashboard?storeId=${storeId}`);
       if (res.ok) {
         const data = (await res.json()) as DashboardPayload;
+        setDemoMode(false);
         setDashboard(data);
+        return;
       }
+      // Backend absent (e.g. frontend-only deployment): show sample data
+      // instead of hanging on the loading screen forever.
+      setDemoMode(true);
+      setDashboard(getDemoDashboard(storeId));
     } catch {
-      // keep previous snapshot on transient fetch error
+      setDemoMode(true);
+      setDashboard(getDemoDashboard(storeId));
     }
   }, []);
 
@@ -81,6 +90,7 @@ export default function App() {
   const { latestFrame, wsConnected } = useRetailSocket(
     activeStoreId,
     useCallback((updatedPayload: DashboardPayload) => {
+      setDemoMode(false);
       setDashboard(updatedPayload);
     }, [])
   );
@@ -101,6 +111,14 @@ export default function App() {
   }
 
   async function handleAckZoneAlert() {
+    if (demoMode) {
+      setDashboard((prev) =>
+        prev && prev.zoneAlert
+          ? { ...prev, zoneAlert: { ...prev.zoneAlert, acknowledged: true } }
+          : prev
+      );
+      return;
+    }
     if (!authToken) {
       openModal('auth');
       return;
@@ -119,6 +137,20 @@ export default function App() {
   }
 
   async function handleAlertAction(alert: AttentionAlertRecord) {
+    if (demoMode) {
+      setActiveStoreId(alert.storeId);
+      setDashboard((prev) =>
+        prev
+          ? {
+              ...prev,
+              alerts: prev.alerts.map((a) =>
+                a.id === alert.id ? { ...a, acknowledged: true } : a
+              ),
+            }
+          : prev
+      );
+      return;
+    }
     if (alert.title === 'Camera Offline') {
       setActiveStoreId(alert.storeId);
       openModal('stream');
@@ -138,6 +170,30 @@ export default function App() {
   }
 
   function handleExportCsv() {
+    if (demoMode && dashboard) {
+      const rows = [
+        'store,footfall,conversionRate,avgDwellMin,inStoreNow,staffOnFloor',
+        ...dashboard.stores.map((s) =>
+          [
+            `${s.code} ${s.name}`,
+            s.footfall,
+            s.conversionRate,
+            s.avgDwellMin,
+            s.inStoreNow,
+            s.staffOnFloor,
+          ].join(',')
+        ),
+      ];
+      const url = URL.createObjectURL(
+        new Blob([rows.join('\n')], { type: 'text/csv' })
+      );
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'retailpulse-demo.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
     window.location.href = `/api/export/csv?storeId=${activeStoreId}`;
   }
 
@@ -200,6 +256,14 @@ export default function App() {
 
         {/* Main Content Viewport */}
         <main className="flex-1 bg-[#FFFFFF] px-5 py-5 sm:px-7 sm:py-6 overflow-x-hidden flex flex-col">
+          {demoMode && (
+            <div
+              role="status"
+              className="mb-4 rounded-[10px] border border-amber-300 bg-amber-50 px-4 py-2.5 text-[12.5px] font-medium text-amber-900"
+            >
+              Demo mode — sample data, backend not connected
+            </div>
+          )}
           {/* Top Header Bar (100% matching reference) */}
           <header className="flex flex-wrap items-center justify-between gap-4 mb-5">
             <div className="flex items-center gap-3">
