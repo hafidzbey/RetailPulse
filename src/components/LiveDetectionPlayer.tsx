@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import {
   AlertCircle,
@@ -122,9 +122,10 @@ export function LiveDetectionPlayer({
           img.src = '/assets/demo/dummy_webrtc.jpg';
         }
       };
-      img.src = preferHttpStream
-        ? '/api/webrtc/dummy/stream'
-        : '/assets/demo/dummy_webrtc.jpg';
+      // Load the bundled demo photo directly so the panel always shows the
+      // store scene when no backend stream is available.
+      void preferHttpStream;
+      img.src = '/assets/demo/dummy_webrtc.jpg';
 
       const renderLoop = () => {
         if (cancelled) return;
@@ -141,42 +142,6 @@ export function LiveDetectionPlayer({
         if (videoEl) {
           videoEl.srcObject = localStream;
           videoEl.play().catch(() => {});
-        }
-        if (typeof RTCPeerConnection !== 'undefined') {
-          try {
-            pcSender = new RTCPeerConnection();
-            pcReceiver = new RTCPeerConnection();
-
-            pcSender.onicecandidate = (e) => {
-              if (e.candidate && pcReceiver) {
-                pcReceiver.addIceCandidate(e.candidate).catch(() => {});
-              }
-            };
-            pcReceiver.onicecandidate = (e) => {
-              if (e.candidate && pcSender) {
-                pcSender.addIceCandidate(e.candidate).catch(() => {});
-              }
-            };
-            pcReceiver.ontrack = (e) => {
-              if (!cancelled && videoEl && e.streams[0]) {
-                videoEl.srcObject = e.streams[0];
-                videoEl.play().catch(() => {});
-              }
-            };
-
-            localStream.getTracks().forEach((track) => {
-              pcSender?.addTrack(track, localStream!);
-            });
-
-            const offer = await pcSender.createOffer();
-            await pcSender.setLocalDescription(offer);
-            await pcReceiver.setRemoteDescription(offer);
-            const answer = await pcReceiver.createAnswer();
-            await pcReceiver.setLocalDescription(answer);
-            await pcSender.setRemoteDescription(answer);
-          } catch {
-            // Keep direct canvas MediaStream bound to <video>
-          }
         }
       }
     }
