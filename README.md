@@ -4,6 +4,8 @@
 
 **Live Retail Analytics, WebRTC Video Monitoring & Real-Time YOLO Pose Detection Platform**
 
+**Live Demo:** https://retailpulse-mu.vercel.app (frontend demo with sample data)
+
 <p>
   <img src="https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
