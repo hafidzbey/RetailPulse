@@ -91,7 +91,6 @@ export function LiveDetectionPlayer({
 
     let cancelled = false;
     let rafId = 0;
-    let pcSender: RTCPeerConnection | null = null;
     let pcReceiver: RTCPeerConnection | null = null;
     let hlsInstance: Hls | null = null;
     let localStream: MediaStream | null = null;
@@ -459,7 +458,6 @@ export function LiveDetectionPlayer({
       if (localStream) {
         localStream.getTracks().forEach((t) => t.stop());
       }
-      pcSender?.close();
       pcReceiver?.close();
       hlsInstance?.destroy();
       if (videoEl) {
